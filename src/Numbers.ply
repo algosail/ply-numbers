@@ -1,0 +1,182 @@
+'' IEEE-754 floating-point (Num) strict string parsing, special-value predicates, constants, and math functions.
+
+(
+  fromString, isNaN, isFinite, isInteger, isSafeInteger,
+  nan, infinity, pi, e,
+  pow, sqrt, exp, log,
+  sin, cos, tan, atan2,
+  toFixed
+) @
+
+"@plylang/prelude" ( equal, negate, fdiv ) ~
+"@plylang/maybe" ( Maybe, Just, Nothing ) ~
+
+'' Parses a trimmed finite decimal or scientific-notation number string into a Num.
+'' Returns Nothing for empty or whitespace-only strings, NaN, Infinity, or invalid formats.
+.fromString ( Str -- ( Maybe Num ) ) [ [ Just ] Nothing num_from_string ] ::
+
+.num_from_string ( Str ( Num -- a ) a -- a ) **
+
+"fromString integer" < 42 Just > [ "42" fromString ] ?
+"fromString decimal" < -3.14 Just > [ "-3.14" fromString ] ??
+"fromString leading dot" < 0.5 Just > [ ".5" fromString ] ?
+"fromString scientific" < 1500 Just > [ "1.5e3" fromString ] ?
+"fromString negative exponent" < -0.025 Just > [ "-2.5E-2" fromString ] ?
+"fromString trimmed" < 7.25 Just > [ "  +7.25 \n" fromString ] ?
+"fromString empty" < Nothing > [ "" fromString ] ??
+"fromString whitespace" < Nothing > [ "   " fromString ] ?
+"fromString NaN" < Nothing > [ "NaN" fromString ] ?
+"fromString Infinity" < Nothing > [ "Infinity" fromString ] ?
+"fromString overflow" < Nothing > [ "1e999" fromString ] ?
+"fromString hex rejected" < Nothing > [ "0x10" fromString ] ?
+"fromString garbage" < Nothing > [ "12px" fromString ] ?
+
+'' True when the number is NaN.
+.isNaN ( Num -- Bool ) [ num_is_nan ] ::
+
+.num_is_nan ( Num -- Bool ) **
+
+"isNaN true" < true > [ nan isNaN ] ??
+"isNaN finite" < false > [ 0 isNaN ] ??
+"isNaN infinity" < false > [ infinity isNaN ] ?
+
+'' True when the number is neither NaN nor positive/negative Infinity.
+.isFinite ( Num -- Bool ) [ num_is_finite ] ::
+
+.num_is_finite ( Num -- Bool ) **
+
+"isFinite normal" < true > [ 42.5 isFinite ] ??
+"isFinite infinity" < false > [ infinity isFinite ] ??
+"isFinite neg infinity" < false > [ infinity negate isFinite ] ?
+"isFinite nan" < false > [ nan isFinite ] ?
+
+'' True when the number is a finite integer value.
+.isInteger ( Num -- Bool ) [ num_is_integer ] ::
+
+.num_is_integer ( Num -- Bool ) **
+
+"isInteger whole" < true > [ 42 isInteger ] ??
+"isInteger fractional" < false > [ 42.5 isInteger ] ??
+"isInteger infinity" < false > [ infinity isInteger ] ?
+"isInteger nan" < false > [ nan isInteger ] ?
+
+'' True when the number is an IEEE-754 safe integer (within +/- (2^53 - 1)).
+.isSafeInteger ( Num -- Bool ) [ num_is_safe_integer ] ::
+
+.num_is_safe_integer ( Num -- Bool ) **
+
+"isSafeInteger whole" < true > [ 42 isSafeInteger ] ??
+"isSafeInteger overflow" < false > [ 9007199254740992 isSafeInteger ] ??
+"isSafeInteger fractional" < false > [ 1.5 isSafeInteger ] ?
+
+'' IEEE 754 Not-a-Number value.
+.nan ( -- Num ) [ num_nan ] ::
+
+.num_nan ( -- Num ) **
+
+"nan isNaN" < true > [ nan isNaN ] ??
+
+'' IEEE 754 positive infinity.
+.infinity ( -- Num ) [ num_infinity ] ::
+
+.num_infinity ( -- Num ) **
+
+"infinity not finite" < false > [ infinity isFinite ] ??
+"infinity not NaN" < false > [ infinity isNaN ] ?
+
+'' The ratio of a circle's circumference to its diameter (Math.PI).
+.pi ( -- Num ) [ num_pi ] ::
+
+.num_pi ( -- Num ) **
+
+"pi approx" < "3.1416" > [ pi 4 toFixed ] ??
+
+'' Euler's number, the base of natural logarithms (Math.E).
+.e ( -- Num ) [ num_e ] ::
+
+.num_e ( -- Num ) **
+
+"e approx" < "2.7183" > [ e 4 toFixed ] ??
+
+'' Raises the lower Num to the upper Num power.
+.pow ( Num Num -- Num ) [ num_pow ] ::
+
+.num_pow ( Num Num -- Num ) **
+
+"pow integer" < 1024 > [ 2 10 pow ] ??
+"pow fractional" < 3 > [ 9 0.5 pow ] ??
+"pow zero exponent" < 1 > [ 5 0 pow ] ?
+
+'' Square root of a number (returns NaN for negative inputs).
+.sqrt ( Num -- Num ) [ num_sqrt ] ::
+
+.num_sqrt ( Num -- Num ) **
+
+"sqrt exact" < 3 > [ 9 sqrt ] ??
+"sqrt zero" < 0 > [ 0 sqrt ] ?
+"sqrt negative" < true > [ -1 sqrt isNaN ] ?
+
+'' Exponential function e^x.
+.exp ( Num -- Num ) [ num_exp ] ::
+
+.num_exp ( Num -- Num ) **
+
+"exp zero" < 1 > [ 0 exp ] ??
+"exp one" < true > [ 1 exp e equal ] ??
+
+'' Natural logarithm (base e) of a number.
+.log ( Num -- Num ) [ num_log ] ::
+
+.num_log ( Num -- Num ) **
+
+"log one" < 0 > [ 1 log ] ??
+"log e" < 1 > [ e log ] ??
+"log negative" < true > [ -1 log isNaN ] ?
+
+'' Sine of an angle in radians.
+.sin ( Num -- Num ) [ num_sin ] ::
+
+.num_sin ( Num -- Num ) **
+
+"sin zero" < 0 > [ 0 sin ] ??
+"sin half pi" < 1 > [ pi 2 fdiv sin ] ??
+
+'' Cosine of an angle in radians.
+.cos ( Num -- Num ) [ num_cos ] ::
+
+.num_cos ( Num -- Num ) **
+
+"cos zero" < 1 > [ 0 cos ] ??
+"cos pi" < -1 > [ pi cos ] ??
+
+'' Tangent of an angle in radians.
+.tan ( Num -- Num ) [ num_tan ] ::
+
+.num_tan ( Num -- Num ) **
+
+"tan zero" < 0 > [ 0 tan ] ??
+"tan quarter pi" < "1.0000" > [ pi 4 fdiv tan 4 toFixed ] ??
+
+'' Two-argument arctangent in radians in [-pi, pi].
+'' Argument order: y (lower) then x (upper), matching Math.atan2(y, x).
+.atan2 ( Num Num -- Num ) [ num_atan2 ] ::
+
+.num_atan2 ( Num Num -- Num ) **
+
+"atan2 positive x axis" < 0 > [ 0 1 atan2 ] ??
+"atan2 positive y axis" < true > [ 1 0 atan2 pi 2 fdiv equal ] ?
+"atan2 negative x axis" < true > [ 0 -1 atan2 pi equal ] ?
+"atan2 diagonal" < "0.7854" > [ 1 1 atan2 4 toFixed ] ??
+
+'' Formats the lower number in fixed-point notation with the upper fraction digit count
+'' (clamped to 0..100; non-finite defaults to 0).
+.toFixed ( Num Num -- Str ) [ num_to_fixed ] ::
+
+.num_to_fixed ( Num Num -- Str ) **
+
+"toFixed round" < "3.14" > [ 3.14159 2 toFixed ] ??
+"toFixed pad" < "3.1000" > [ 3.1 4 toFixed ] ??
+"toFixed zero digits" < "4" > [ 3.5 0 toFixed ] ?
+"toFixed negative clamped" < "3" > [ 3.14 -2 toFixed ] ?
+"toFixed nan" < "NaN" > [ nan 2 toFixed ] ?
+"toFixed infinity" < "Infinity" > [ infinity 2 toFixed ] ?
