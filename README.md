@@ -4,7 +4,7 @@ JavaScript Number (Num) utilities: parsing, formatting, predicates, constants, r
 
 ### Words
 
-#### `.fromString ( Str -- ( Maybe Num ) ) ::`
+#### `.def fromString ( Str -- ( Maybe Num ) ) ;`
 
 Parses a trimmed finite decimal or scientific-notation number string into a Num.
 Returns Nothing for empty or whitespace-only strings, NaN, Infinity, or invalid formats.
@@ -14,7 +14,7 @@ Returns Nothing for empty or whitespace-only strings, NaN, Infinity, or invalid 
 "" fromString       ' => Nothing
 ```
 
-#### `.fromStringAs ( Num Str -- ( Maybe Num ) ) ::`
+#### `.def fromStringAs ( Num Str -- ( Maybe Num ) ) ;`
 
 Parses an integer string in the given radix (2..36) into a safe integer Num.
 Argument order: radix (lower) then string (upper). Returns Nothing for invalid radix, digits, or overflow.
@@ -24,7 +24,7 @@ Argument order: radix (lower) then string (upper). Returns Nothing for invalid r
 2 "1010" fromStringAs  ' => 10 Just
 ```
 
-#### `.toStringAs ( Num Num -- Str ) ::`
+#### `.def toStringAs ( Num Num -- Str ) ;`
 
 Formats a Num in the given radix (2..36; clamped to 2..36, non-finite defaults to 10).
 Argument order: radix (lower) then number (upper).
@@ -34,7 +34,7 @@ Argument order: radix (lower) then number (upper).
 2 10 toStringAs    ' => "1010"
 ```
 
-#### `.toFixed ( Num Num -- Str ) ::`
+#### `.def toFixed ( Num Num -- Str ) ;`
 
 Formats the lower number in fixed-point notation with the upper fraction digit count
 (clamped to 0..100; non-finite defaults to 0).
@@ -44,7 +44,7 @@ Formats the lower number in fixed-point notation with the upper fraction digit c
 3.1 4 toFixed      ' => "3.1000"
 ```
 
-#### `.toPrecision ( Num Num -- Str ) ::`
+#### `.def toPrecision ( Num Num -- Str ) ;`
 
 Formats the lower number to the upper number of significant digits (clamped to 1..100).
 
@@ -53,7 +53,7 @@ Formats the lower number to the upper number of significant digits (clamped to 1
 123.456 2 toPrecision  ' => "1.2e+2"
 ```
 
-#### `.toExponential ( Num Num -- Str ) ::`
+#### `.def toExponential ( Num Num -- Str ) ;`
 
 Formats the lower number in exponential notation with the upper fraction digit count (clamped to 0..100).
 
@@ -62,7 +62,7 @@ Formats the lower number in exponential notation with the upper fraction digit c
 0.005 1 toExponential  ' => "5.0e-3"
 ```
 
-#### `.isNaN ( Num -- Bool ) ::`
+#### `.def isNaN ( Num -- Bool ) ;`
 
 True when the number is NaN.
 
@@ -71,7 +71,7 @@ nan isNaN  ' => true
 0 isNaN    ' => false
 ```
 
-#### `.isFinite ( Num -- Bool ) ::`
+#### `.def isFinite ( Num -- Bool ) ;`
 
 True when the number is neither NaN nor positive/negative Infinity.
 
@@ -80,7 +80,7 @@ True when the number is neither NaN nor positive/negative Infinity.
 infinity isFinite  ' => false
 ```
 
-#### `.isInteger ( Num -- Bool ) ::`
+#### `.def isInteger ( Num -- Bool ) ;`
 
 True when the number is a finite integer value.
 
@@ -89,7 +89,7 @@ True when the number is a finite integer value.
 42.5 isInteger  ' => false
 ```
 
-#### `.isSafeInteger ( Num -- Bool ) ::`
+#### `.def isSafeInteger ( Num -- Bool ) ;`
 
 True when the number is an IEEE-754 safe integer (within +/- (2^53 - 1)).
 
@@ -98,7 +98,7 @@ True when the number is an IEEE-754 safe integer (within +/- (2^53 - 1)).
 9007199254740992 isSafeInteger  ' => false
 ```
 
-#### `.even ( Num -- Bool ) ::`
+#### `.def even ( Num -- Bool ) ;`
 
 True when the number is an even integer (false for fractional or non-finite values).
 
@@ -107,7 +107,7 @@ True when the number is an even integer (false for fractional or non-finite valu
 3 even  ' => false
 ```
 
-#### `.odd ( Num -- Bool ) ::`
+#### `.def odd ( Num -- Bool ) ;`
 
 True when the number is an odd integer (false for fractional or non-finite values).
 
@@ -116,7 +116,7 @@ True when the number is an odd integer (false for fractional or non-finite value
 4 odd  ' => false
 ```
 
-#### `.nan ( -- Num ) ::`
+#### `.def nan ( -- Num ) ;`
 
 IEEE 754 Not-a-Number value.
 
@@ -124,7 +124,7 @@ IEEE 754 Not-a-Number value.
 nan isNaN  ' => true
 ```
 
-#### `.infinity ( -- Num ) ::`
+#### `.def infinity ( -- Num ) ;`
 
 IEEE 754 positive infinity.
 
@@ -132,7 +132,7 @@ IEEE 754 positive infinity.
 infinity isFinite  ' => false
 ```
 
-#### `.maxSafeInteger ( -- Num ) ::`
+#### `.def maxSafeInteger ( -- Num ) ;`
 
 Largest safe integer representable in IEEE-754 double precision (2^53 - 1).
 
@@ -140,7 +140,7 @@ Largest safe integer representable in IEEE-754 double precision (2^53 - 1).
 maxSafeInteger isSafeInteger  ' => true
 ```
 
-#### `.minSafeInteger ( -- Num ) ::`
+#### `.def minSafeInteger ( -- Num ) ;`
 
 Smallest safe integer representable in IEEE-754 double precision (-(2^53 - 1)).
 
@@ -148,7 +148,7 @@ Smallest safe integer representable in IEEE-754 double precision (-(2^53 - 1)).
 minSafeInteger isSafeInteger  ' => true
 ```
 
-#### `.maxValue ( -- Num ) ::`
+#### `.def maxValue ( -- Num ) ;`
 
 Largest finite positive Num value (Number.MAX_VALUE).
 
@@ -156,7 +156,7 @@ Largest finite positive Num value (Number.MAX_VALUE).
 maxValue isFinite  ' => true
 ```
 
-#### `.minValue ( -- Num ) ::`
+#### `.def minValue ( -- Num ) ;`
 
 Smallest positive non-zero Num value (Number.MIN_VALUE).
 
@@ -164,7 +164,7 @@ Smallest positive non-zero Num value (Number.MIN_VALUE).
 minValue 0 notEqual  ' => true
 ```
 
-#### `.epsilon ( -- Num ) ::`
+#### `.def epsilon ( -- Num ) ;`
 
 Difference between 1 and the smallest Num greater than 1 (Number.EPSILON).
 
@@ -172,7 +172,7 @@ Difference between 1 and the smallest Num greater than 1 (Number.EPSILON).
 epsilon isFinite  ' => true
 ```
 
-#### `.pi ( -- Num ) ::`
+#### `.def pi ( -- Num ) ;`
 
 The ratio of a circle's circumference to its diameter (Math.PI).
 
@@ -180,7 +180,7 @@ The ratio of a circle's circumference to its diameter (Math.PI).
 pi 4 toFixed  ' => "3.1416"
 ```
 
-#### `.e ( -- Num ) ::`
+#### `.def e ( -- Num ) ;`
 
 Euler's number, the base of natural logarithms (Math.E).
 
@@ -188,7 +188,7 @@ Euler's number, the base of natural logarithms (Math.E).
 e 4 toFixed  ' => "2.7183"
 ```
 
-#### `.ln2 ( -- Num ) ::`
+#### `.def ln2 ( -- Num ) ;`
 
 Natural logarithm of 2 (Math.LN2).
 
@@ -196,7 +196,7 @@ Natural logarithm of 2 (Math.LN2).
 ln2 4 toFixed  ' => "0.6931"
 ```
 
-#### `.ln10 ( -- Num ) ::`
+#### `.def ln10 ( -- Num ) ;`
 
 Natural logarithm of 10 (Math.LN10).
 
@@ -204,7 +204,7 @@ Natural logarithm of 10 (Math.LN10).
 ln10 4 toFixed  ' => "2.3026"
 ```
 
-#### `.sqrt2 ( -- Num ) ::`
+#### `.def sqrt2 ( -- Num ) ;`
 
 Square root of 2 (Math.SQRT2).
 
@@ -212,7 +212,7 @@ Square root of 2 (Math.SQRT2).
 sqrt2 4 toFixed  ' => "1.4142"
 ```
 
-#### `.floor ( Num -- Num ) ::`
+#### `.def floor ( Num -- Num ) ;`
 
 Largest integer less than or equal to the number.
 
@@ -221,7 +221,7 @@ Largest integer less than or equal to the number.
 -3.2 floor  ' => -4
 ```
 
-#### `.ceil ( Num -- Num ) ::`
+#### `.def ceil ( Num -- Num ) ;`
 
 Smallest integer greater than or equal to the number.
 
@@ -230,7 +230,7 @@ Smallest integer greater than or equal to the number.
 -3.7 ceil  ' => -3
 ```
 
-#### `.round ( Num -- Num ) ::`
+#### `.def round ( Num -- Num ) ;`
 
 Nearest integer value (ties toward +Infinity, matching Math.round).
 
@@ -239,7 +239,7 @@ Nearest integer value (ties toward +Infinity, matching Math.round).
 3.4 round  ' => 3
 ```
 
-#### `.trunc ( Num -- Num ) ::`
+#### `.def trunc ( Num -- Num ) ;`
 
 Integer part obtained by discarding the fractional digits (toward zero).
 
@@ -248,7 +248,7 @@ Integer part obtained by discarding the fractional digits (toward zero).
 -3.9 trunc  ' => -3
 ```
 
-#### `.gcd ( Num Num -- Num ) ::`
+#### `.def gcd ( Num Num -- Num ) ;`
 
 Non-negative greatest common divisor of two integer Nums (returns NaN if either is non-integer).
 
@@ -257,7 +257,7 @@ Non-negative greatest common divisor of two integer Nums (returns NaN if either 
 -54 24 gcd  ' => 6
 ```
 
-#### `.lcm ( Num Num -- Num ) ::`
+#### `.def lcm ( Num Num -- Num ) ;`
 
 Non-negative least common multiple of two integer Nums (0 if either is 0; NaN if non-integer).
 
@@ -266,7 +266,7 @@ Non-negative least common multiple of two integer Nums (0 if either is 0; NaN if
 0 5 lcm  ' => 0
 ```
 
-#### `.pow ( Num Num -- Num ) ::`
+#### `.def pow ( Num Num -- Num ) ;`
 
 Raises the lower Num to the upper Num power.
 
@@ -275,7 +275,7 @@ Raises the lower Num to the upper Num power.
 9 0.5 pow  ' => 3
 ```
 
-#### `.sqrt ( Num -- Num ) ::`
+#### `.def sqrt ( Num -- Num ) ;`
 
 Square root of a number (returns NaN for negative inputs).
 
@@ -283,7 +283,7 @@ Square root of a number (returns NaN for negative inputs).
 9 sqrt  ' => 3
 ```
 
-#### `.cbrt ( Num -- Num ) ::`
+#### `.def cbrt ( Num -- Num ) ;`
 
 Cube root of a number (Math.cbrt).
 
@@ -292,7 +292,7 @@ Cube root of a number (Math.cbrt).
 -8 cbrt  ' => -2
 ```
 
-#### `.hypot ( Num Num -- Num ) ::`
+#### `.def hypot ( Num Num -- Num ) ;`
 
 Euclidean hypotenuse sqrt(a^2 + b^2) without intermediate overflow (Math.hypot).
 
@@ -300,7 +300,7 @@ Euclidean hypotenuse sqrt(a^2 + b^2) without intermediate overflow (Math.hypot).
 3 4 hypot  ' => 5
 ```
 
-#### `.exp ( Num -- Num ) ::`
+#### `.def exp ( Num -- Num ) ;`
 
 Exponential function e^x.
 
@@ -309,7 +309,7 @@ Exponential function e^x.
 1 exp e equal  ' => true
 ```
 
-#### `.expm1 ( Num -- Num ) ::`
+#### `.def expm1 ( Num -- Num ) ;`
 
 Returns e^x - 1 with high precision for small x (Math.expm1).
 
@@ -317,7 +317,7 @@ Returns e^x - 1 with high precision for small x (Math.expm1).
 0 expm1  ' => 0
 ```
 
-#### `.log ( Num -- Num ) ::`
+#### `.def log ( Num -- Num ) ;`
 
 Natural logarithm (base e) of a number.
 
@@ -326,7 +326,7 @@ Natural logarithm (base e) of a number.
 e log  ' => 1
 ```
 
-#### `.log2 ( Num -- Num ) ::`
+#### `.def log2 ( Num -- Num ) ;`
 
 Base-2 logarithm of a number (Math.log2).
 
@@ -334,7 +334,7 @@ Base-2 logarithm of a number (Math.log2).
 8 log2  ' => 3
 ```
 
-#### `.log10 ( Num -- Num ) ::`
+#### `.def log10 ( Num -- Num ) ;`
 
 Base-10 logarithm of a number (Math.log10).
 
@@ -342,7 +342,7 @@ Base-10 logarithm of a number (Math.log10).
 1000 log10  ' => 3
 ```
 
-#### `.log1p ( Num -- Num ) ::`
+#### `.def log1p ( Num -- Num ) ;`
 
 Natural logarithm of 1 + x with high precision for small x (Math.log1p).
 
@@ -350,7 +350,7 @@ Natural logarithm of 1 + x with high precision for small x (Math.log1p).
 0 log1p  ' => 0
 ```
 
-#### `.sin ( Num -- Num ) ::`
+#### `.def sin ( Num -- Num ) ;`
 
 Sine of an angle in radians.
 
@@ -359,7 +359,7 @@ Sine of an angle in radians.
 pi 2 fdiv sin  ' => 1
 ```
 
-#### `.cos ( Num -- Num ) ::`
+#### `.def cos ( Num -- Num ) ;`
 
 Cosine of an angle in radians.
 
@@ -368,7 +368,7 @@ Cosine of an angle in radians.
 pi cos  ' => -1
 ```
 
-#### `.tan ( Num -- Num ) ::`
+#### `.def tan ( Num -- Num ) ;`
 
 Tangent of an angle in radians.
 
@@ -377,7 +377,7 @@ Tangent of an angle in radians.
 pi 4 fdiv tan 4 toFixed  ' => "1.0000"
 ```
 
-#### `.asin ( Num -- Num ) ::`
+#### `.def asin ( Num -- Num ) ;`
 
 Arcsine in radians in [-pi/2, pi/2] (returns NaN outside [-1, 1]).
 
@@ -386,7 +386,7 @@ Arcsine in radians in [-pi/2, pi/2] (returns NaN outside [-1, 1]).
 1 asin pi 2 fdiv equal  ' => true
 ```
 
-#### `.acos ( Num -- Num ) ::`
+#### `.def acos ( Num -- Num ) ;`
 
 Arccosine in radians in [0, pi] (returns NaN outside [-1, 1]).
 
@@ -395,7 +395,7 @@ Arccosine in radians in [0, pi] (returns NaN outside [-1, 1]).
 -1 acos pi equal  ' => true
 ```
 
-#### `.atan ( Num -- Num ) ::`
+#### `.def atan ( Num -- Num ) ;`
 
 Arctangent in radians in (-pi/2, pi/2).
 
@@ -404,7 +404,7 @@ Arctangent in radians in (-pi/2, pi/2).
 1 atan 4 toFixed  ' => "0.7854"
 ```
 
-#### `.atan2 ( Num Num -- Num ) ::`
+#### `.def atan2 ( Num Num -- Num ) ;`
 
 Two-argument arctangent in radians in [-pi, pi].
 Argument order: y (lower) then x (upper), matching Math.atan2(y, x).
@@ -414,7 +414,7 @@ Argument order: y (lower) then x (upper), matching Math.atan2(y, x).
 1 1 atan2 4 toFixed  ' => "0.7854"
 ```
 
-#### `.sinh ( Num -- Num ) ::`
+#### `.def sinh ( Num -- Num ) ;`
 
 Hyperbolic sine (Math.sinh).
 
@@ -422,7 +422,7 @@ Hyperbolic sine (Math.sinh).
 0 sinh  ' => 0
 ```
 
-#### `.cosh ( Num -- Num ) ::`
+#### `.def cosh ( Num -- Num ) ;`
 
 Hyperbolic cosine (Math.cosh).
 
@@ -430,7 +430,7 @@ Hyperbolic cosine (Math.cosh).
 0 cosh  ' => 1
 ```
 
-#### `.tanh ( Num -- Num ) ::`
+#### `.def tanh ( Num -- Num ) ;`
 
 Hyperbolic tangent (Math.tanh).
 
@@ -438,7 +438,7 @@ Hyperbolic tangent (Math.tanh).
 0 tanh  ' => 0
 ```
 
-#### `.asinh ( Num -- Num ) ::`
+#### `.def asinh ( Num -- Num ) ;`
 
 Inverse hyperbolic sine (Math.asinh).
 
@@ -446,7 +446,7 @@ Inverse hyperbolic sine (Math.asinh).
 0 asinh  ' => 0
 ```
 
-#### `.acosh ( Num -- Num ) ::`
+#### `.def acosh ( Num -- Num ) ;`
 
 Inverse hyperbolic cosine (Math.acosh).
 
@@ -454,7 +454,7 @@ Inverse hyperbolic cosine (Math.acosh).
 1 acosh  ' => 0
 ```
 
-#### `.atanh ( Num -- Num ) ::`
+#### `.def atanh ( Num -- Num ) ;`
 
 Inverse hyperbolic tangent (Math.atanh).
 
@@ -462,7 +462,7 @@ Inverse hyperbolic tangent (Math.atanh).
 0 atanh  ' => 0
 ```
 
-#### `.bitAnd ( Num Num -- Num ) ::`
+#### `.def bitAnd ( Num Num -- Num ) ;`
 
 32-bit bitwise AND (a & b).
 
@@ -470,7 +470,7 @@ Inverse hyperbolic tangent (Math.atanh).
 6 5 bitAnd  ' => 4
 ```
 
-#### `.bitOr ( Num Num -- Num ) ::`
+#### `.def bitOr ( Num Num -- Num ) ;`
 
 32-bit bitwise OR (a | b).
 
@@ -478,7 +478,7 @@ Inverse hyperbolic tangent (Math.atanh).
 6 5 bitOr  ' => 7
 ```
 
-#### `.bitXor ( Num Num -- Num ) ::`
+#### `.def bitXor ( Num Num -- Num ) ;`
 
 32-bit bitwise XOR (a ^ b).
 
@@ -486,7 +486,7 @@ Inverse hyperbolic tangent (Math.atanh).
 6 5 bitXor  ' => 3
 ```
 
-#### `.bitNot ( Num -- Num ) ::`
+#### `.def bitNot ( Num -- Num ) ;`
 
 32-bit bitwise NOT (~a).
 
@@ -494,7 +494,7 @@ Inverse hyperbolic tangent (Math.atanh).
 5 bitNot  ' => -6
 ```
 
-#### `.shl ( Num Num -- Num ) ::`
+#### `.def shl ( Num Num -- Num ) ;`
 
 32-bit bitwise left shift (a << b).
 
@@ -502,7 +502,7 @@ Inverse hyperbolic tangent (Math.atanh).
 1 4 shl  ' => 16
 ```
 
-#### `.shr ( Num Num -- Num ) ::`
+#### `.def shr ( Num Num -- Num ) ;`
 
 32-bit arithmetic right shift, preserving sign (a >> b).
 
@@ -511,7 +511,7 @@ Inverse hyperbolic tangent (Math.atanh).
 -16 2 shr  ' => -4
 ```
 
-#### `.zshr ( Num Num -- Num ) ::`
+#### `.def zshr ( Num Num -- Num ) ;`
 
 32-bit zero-fill (unsigned) right shift (a >>> b).
 
@@ -520,7 +520,7 @@ Inverse hyperbolic tangent (Math.atanh).
 -1 1 zshr  ' => 2147483647
 ```
 
-#### `.clz32 ( Num -- Num ) ::`
+#### `.def clz32 ( Num -- Num ) ;`
 
 Number of leading zero bits in the 32-bit binary representation (Math.clz32).
 
@@ -529,7 +529,7 @@ Number of leading zero bits in the 32-bit binary representation (Math.clz32).
 0 clz32  ' => 32
 ```
 
-#### `.imul ( Num Num -- Num ) ::`
+#### `.def imul ( Num Num -- Num ) ;`
 
 C-like 32-bit signed integer multiplication (Math.imul).
 

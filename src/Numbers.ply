@@ -1,290 +1,324 @@
 '' JavaScript Number (Num) utilities: parsing, formatting, predicates, constants, rounding, math, and 32-bit bitwise operations.
 
-(
-  fromString, fromStringAs, toStringAs, toFixed, toPrecision, toExponential,
-  isNaN, isFinite, isInteger, isSafeInteger, even, odd,
-  nan, infinity, maxSafeInteger, minSafeInteger, maxValue, minValue, epsilon,
-  pi, e, ln2, ln10, sqrt2,
-  floor, ceil, round, trunc, gcd, lcm,
-  pow, sqrt, cbrt, hypot, exp, expm1, log, log2, log10, log1p,
-  sin, cos, tan, asin, acos, atan, atan2, sinh, cosh, tanh, asinh, acosh, atanh,
-  bitAnd, bitOr, bitXor, bitNot, shl, shr, zshr, clz32, imul
-) @
-
-"@plylang/prelude" (
-  equal, notEqual, and, or,
-  mul, negate, abs, fdiv, quot, rem,
-  floor .fFloor, ceil .fCeil, round .fRound, trunc .fTrunc
-) ~
-"@plylang/maybe" ( Maybe, Just, Nothing ) ~
+.use "@plylang/prelude"
+  equal notEqual and or mul negate abs fdiv quot rem floor .fFloor ceil .fCeil round .fRound
+  trunc .fTrunc
+;
+.use "@plylang/maybe" Maybe Just Nothing ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Parsing and formatting
-
 '' Parses a trimmed finite decimal or scientific-notation number string into a Num.
 '' Returns Nothing for empty or whitespace-only strings, NaN, Infinity, or invalid formats.
-.fromString ( Str -- ( Maybe Num ) ) [ [ Just ] Nothing num_from_string ] ::
+..def fromString ( Str -- ( Maybe Num ) ) [ Just ] Nothing num_from_string ;
 
-.num_from_string ( Str ( Num -- a ) a -- a ) **
+.foreign num_from_string ( Str ( Num -- a ) a -- a ) ;
 
-"fromString integer" < 42 Just > [ "42" fromString ] ?
-"fromString decimal" < -3.14 Just > [ "-3.14" fromString ] ??
-"fromString leading dot" < 0.5 Just > [ ".5" fromString ] ?
-"fromString scientific" < 1500 Just > [ "1.5e3" fromString ] ?
-"fromString negative exponent" < -0.025 Just > [ "-2.5E-2" fromString ] ?
-"fromString trimmed" < 7.25 Just > [ "  +7.25 \n" fromString ] ?
-"fromString empty" < Nothing > [ "" fromString ] ??
-"fromString whitespace" < Nothing > [ "   " fromString ] ?
-"fromString NaN" < Nothing > [ "NaN" fromString ] ?
-"fromString Infinity" < Nothing > [ "Infinity" fromString ] ?
-"fromString overflow" < Nothing > [ "1e999" fromString ] ?
-"fromString hex rejected" < Nothing > [ "0x10" fromString ] ?
-"fromString garbage" < Nothing > [ "12px" fromString ] ?
+.test "fromString integer" < 42 Just > "42" fromString ;
+
+.example "fromString decimal" < -3.14 Just > "-3.14" fromString ;
+
+.test "fromString leading dot" < 0.5 Just > ".5" fromString ;
+
+.test "fromString scientific" < 1500 Just > "1.5e3" fromString ;
+
+.test "fromString negative exponent" < -0.025 Just > "-2.5E-2" fromString ;
+
+.test "fromString trimmed" < 7.25 Just > "  +7.25 \n" fromString ;
+
+.example "fromString empty" < Nothing > "" fromString ;
+
+.test "fromString whitespace" < Nothing > "   " fromString ;
+
+.test "fromString NaN" < Nothing > "NaN" fromString ;
+
+.test "fromString Infinity" < Nothing > "Infinity" fromString ;
+
+.test "fromString overflow" < Nothing > "1e999" fromString ;
+
+.test "fromString hex rejected" < Nothing > "0x10" fromString ;
+
+.test "fromString garbage" < Nothing > "12px" fromString ;
 
 '' Parses an integer string in the given radix (2..36) into a safe integer Num.
 '' Argument order: radix (lower) then string (upper). Returns Nothing for invalid radix, digits, or overflow.
-.fromStringAs ( Num Str -- ( Maybe Num ) ) [ [ Just ] Nothing num_from_string_as ] ::
+..def fromStringAs ( Num Str -- ( Maybe Num ) ) [ Just ] Nothing num_from_string_as ;
 
-.num_from_string_as ( Num Str ( Num -- a ) a -- a ) **
+.foreign num_from_string_as ( Num Str ( Num -- a ) a -- a ) ;
 
-"fromStringAs hex" < 255 Just > [ 16 "ff" fromStringAs ] ??
-"fromStringAs binary" < 10 Just > [ 2 "1010" fromStringAs ] ??
-"fromStringAs negative" < -15 Just > [ 16 "-f" fromStringAs ] ?
-"fromStringAs bad digit" < Nothing > [ 2 "102" fromStringAs ] ?
-"fromStringAs bad radix" < Nothing > [ 40 "10" fromStringAs ] ?
-"fromStringAs overflow" < Nothing > [ 10 "9007199254740992" fromStringAs ] ?
+.example "fromStringAs hex" < 255 Just > 16 "ff" fromStringAs ;
+
+.example "fromStringAs binary" < 10 Just > 2 "1010" fromStringAs ;
+
+.test "fromStringAs negative" < -15 Just > 16 "-f" fromStringAs ;
+
+.test "fromStringAs bad digit" < Nothing > 2 "102" fromStringAs ;
+
+.test "fromStringAs bad radix" < Nothing > 40 "10" fromStringAs ;
+
+.test "fromStringAs overflow" < Nothing > 10 "9007199254740992" fromStringAs ;
 
 '' Formats a Num in the given radix (2..36; clamped to 2..36, non-finite defaults to 10).
 '' Argument order: radix (lower) then number (upper).
-.toStringAs ( Num Num -- Str ) [ num_to_string_as ] ::
+..def toStringAs ( Num Num -- Str ) num_to_string_as ;
 
-.num_to_string_as ( Num Num -- Str ) **
+.foreign num_to_string_as ( Num Num -- Str ) ;
 
-"toStringAs hex" < "ff" > [ 16 255 toStringAs ] ??
-"toStringAs binary" < "1010" > [ 2 10 toStringAs ] ??
-"toStringAs negative" < "-ff" > [ 16 -255 toStringAs ] ?
+.example "toStringAs hex" < "ff" > 16 255 toStringAs ;
+
+.example "toStringAs binary" < "1010" > 2 10 toStringAs ;
+
+.test "toStringAs negative" < "-ff" > 16 -255 toStringAs ;
 
 '' Formats the lower number in fixed-point notation with the upper fraction digit count
 '' (clamped to 0..100; non-finite defaults to 0).
-.toFixed ( Num Num -- Str ) [ num_to_fixed ] ::
+..def toFixed ( Num Num -- Str ) num_to_fixed ;
 
-.num_to_fixed ( Num Num -- Str ) **
+.foreign num_to_fixed ( Num Num -- Str ) ;
 
-"toFixed round" < "3.14" > [ 3.14159 2 toFixed ] ??
-"toFixed pad" < "3.1000" > [ 3.1 4 toFixed ] ??
-"toFixed zero digits" < "4" > [ 3.5 0 toFixed ] ?
-"toFixed negative clamped" < "3" > [ 3.14 -2 toFixed ] ?
-"toFixed nan" < "NaN" > [ nan 2 toFixed ] ?
-"toFixed infinity" < "Infinity" > [ infinity 2 toFixed ] ?
+.example "toFixed round" < "3.14" > 3.14159 2 toFixed ;
+
+.example "toFixed pad" < "3.1000" > 3.1 4 toFixed ;
+
+.test "toFixed zero digits" < "4" > 3.5 0 toFixed ;
+
+.test "toFixed negative clamped" < "3" > 3.14 -2 toFixed ;
+
+.test "toFixed nan" < "NaN" > nan 2 toFixed ;
+
+.test "toFixed infinity" < "Infinity" > infinity 2 toFixed ;
 
 '' Formats the lower number to the upper number of significant digits (clamped to 1..100).
-.toPrecision ( Num Num -- Str ) [ num_to_precision ] ::
+..def toPrecision ( Num Num -- Str ) num_to_precision ;
 
-.num_to_precision ( Num Num -- Str ) **
+.foreign num_to_precision ( Num Num -- Str ) ;
 
-"toPrecision" < "123.5" > [ 123.456 4 toPrecision ] ??
-"toPrecision scientific" < "1.2e+2" > [ 123.456 2 toPrecision ] ??
+.example "toPrecision" < "123.5" > 123.456 4 toPrecision ;
+
+.example "toPrecision scientific" < "1.2e+2" > 123.456 2 toPrecision ;
 
 '' Formats the lower number in exponential notation with the upper fraction digit count (clamped to 0..100).
-.toExponential ( Num Num -- Str ) [ num_to_exponential ] ::
+..def toExponential ( Num Num -- Str ) num_to_exponential ;
 
-.num_to_exponential ( Num Num -- Str ) **
+.foreign num_to_exponential ( Num Num -- Str ) ;
 
-"toExponential" < "1.23e+3" > [ 1234 2 toExponential ] ??
-"toExponential small" < "5.0e-3" > [ 0.005 1 toExponential ] ??
+.example "toExponential" < "1.23e+3" > 1234 2 toExponential ;
+
+.example "toExponential small" < "5.0e-3" > 0.005 1 toExponential ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Predicates
-
 '' True when the number is NaN.
-.isNaN ( Num -- Bool ) [ num_is_nan ] ::
+..def isNaN ( Num -- Bool ) num_is_nan ;
 
-.num_is_nan ( Num -- Bool ) **
+.foreign num_is_nan ( Num -- Bool ) ;
 
-"isNaN true" < true > [ nan isNaN ] ??
-"isNaN finite" < false > [ 0 isNaN ] ??
-"isNaN infinity" < false > [ infinity isNaN ] ?
+.example "isNaN true" < true > nan isNaN ;
+
+.example "isNaN finite" < false > 0 isNaN ;
+
+.test "isNaN infinity" < false > infinity isNaN ;
 
 '' True when the number is neither NaN nor positive/negative Infinity.
-.isFinite ( Num -- Bool ) [ num_is_finite ] ::
+..def isFinite ( Num -- Bool ) num_is_finite ;
 
-.num_is_finite ( Num -- Bool ) **
+.foreign num_is_finite ( Num -- Bool ) ;
 
-"isFinite normal" < true > [ 42.5 isFinite ] ??
-"isFinite infinity" < false > [ infinity isFinite ] ??
-"isFinite neg infinity" < false > [ infinity negate isFinite ] ?
-"isFinite nan" < false > [ nan isFinite ] ?
+.example "isFinite normal" < true > 42.5 isFinite ;
+
+.example "isFinite infinity" < false > infinity isFinite ;
+
+.test "isFinite neg infinity" < false > infinity negate isFinite ;
+
+.test "isFinite nan" < false > nan isFinite ;
 
 '' True when the number is a finite integer value.
-.isInteger ( Num -- Bool ) [ num_is_integer ] ::
+..def isInteger ( Num -- Bool ) num_is_integer ;
 
-.num_is_integer ( Num -- Bool ) **
+.foreign num_is_integer ( Num -- Bool ) ;
 
-"isInteger whole" < true > [ 42 isInteger ] ??
-"isInteger fractional" < false > [ 42.5 isInteger ] ??
-"isInteger infinity" < false > [ infinity isInteger ] ?
-"isInteger nan" < false > [ nan isInteger ] ?
+.example "isInteger whole" < true > 42 isInteger ;
+
+.example "isInteger fractional" < false > 42.5 isInteger ;
+
+.test "isInteger infinity" < false > infinity isInteger ;
+
+.test "isInteger nan" < false > nan isInteger ;
 
 '' True when the number is an IEEE-754 safe integer (within +/- (2^53 - 1)).
-.isSafeInteger ( Num -- Bool ) [ num_is_safe_integer ] ::
+..def isSafeInteger ( Num -- Bool ) num_is_safe_integer ;
 
-.num_is_safe_integer ( Num -- Bool ) **
+.foreign num_is_safe_integer ( Num -- Bool ) ;
 
-"isSafeInteger whole" < true > [ 42 isSafeInteger ] ??
-"isSafeInteger overflow" < false > [ 9007199254740992 isSafeInteger ] ??
-"isSafeInteger fractional" < false > [ 1.5 isSafeInteger ] ?
+.example "isSafeInteger whole" < true > 42 isSafeInteger ;
+
+.example "isSafeInteger overflow" < false > 9007199254740992 isSafeInteger ;
+
+.test "isSafeInteger fractional" < false > 1.5 isSafeInteger ;
 
 '' True when the number is an even integer (false for fractional or non-finite values).
-.even ( Num -- Bool ) [ dup isInteger [ 2 rem 0 equal ] [ drop false ] if ] ::
+..def even ( Num -- Bool ) dup isInteger [ 2 rem 0 equal ] [ drop false ] if ;
 
-"even true" < true > [ 4 even ] ??
-"even false" < false > [ 3 even ] ??
-"even negative" < true > [ -6 even ] ?
-"even fractional" < false > [ 2.5 even ] ?
-"even infinity" < false > [ infinity even ] ?
+.example "even true" < true > 4 even ;
+
+.example "even false" < false > 3 even ;
+
+.test "even negative" < true > -6 even ;
+
+.test "even fractional" < false > 2.5 even ;
+
+.test "even infinity" < false > infinity even ;
 
 '' True when the number is an odd integer (false for fractional or non-finite values).
-.odd ( Num -- Bool ) [ dup isInteger [ 2 rem 0 notEqual ] [ drop false ] if ] ::
+..def odd ( Num -- Bool ) dup isInteger [ 2 rem 0 notEqual ] [ drop false ] if ;
 
-"odd true" < true > [ 3 odd ] ??
-"odd false" < false > [ 4 odd ] ??
-"odd negative" < true > [ -5 odd ] ?
-"odd fractional" < false > [ 2.5 odd ] ?
-"odd nan" < false > [ nan odd ] ?
+.example "odd true" < true > 3 odd ;
+
+.example "odd false" < false > 4 odd ;
+
+.test "odd negative" < true > -5 odd ;
+
+.test "odd fractional" < false > 2.5 odd ;
+
+.test "odd nan" < false > nan odd ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Constants
-
 '' IEEE 754 Not-a-Number value.
-.nan ( -- Num ) [ num_nan ] ::
+..def nan ( -- Num ) num_nan ;
 
-.num_nan ( -- Num ) **
+.foreign num_nan ( -- Num ) ;
 
-"nan isNaN" < true > [ nan isNaN ] ??
+.example "nan isNaN" < true > nan isNaN ;
 
 '' IEEE 754 positive infinity.
-.infinity ( -- Num ) [ num_infinity ] ::
+..def infinity ( -- Num ) num_infinity ;
 
-.num_infinity ( -- Num ) **
+.foreign num_infinity ( -- Num ) ;
 
-"infinity not finite" < false > [ infinity isFinite ] ??
-"infinity not NaN" < false > [ infinity isNaN ] ?
+.example "infinity not finite" < false > infinity isFinite ;
+
+.test "infinity not NaN" < false > infinity isNaN ;
 
 '' Largest safe integer representable in IEEE-754 double precision (2^53 - 1).
-.maxSafeInteger ( -- Num ) [ num_max_safe_integer ] ::
+..def maxSafeInteger ( -- Num ) num_max_safe_integer ;
 
-.num_max_safe_integer ( -- Num ) **
+.foreign num_max_safe_integer ( -- Num ) ;
 
-"maxSafeInteger" < true > [ maxSafeInteger isSafeInteger ] ??
+.example "maxSafeInteger" < true > maxSafeInteger isSafeInteger ;
 
 '' Smallest safe integer representable in IEEE-754 double precision (-(2^53 - 1)).
-.minSafeInteger ( -- Num ) [ num_min_safe_integer ] ::
+..def minSafeInteger ( -- Num ) num_min_safe_integer ;
 
-.num_min_safe_integer ( -- Num ) **
+.foreign num_min_safe_integer ( -- Num ) ;
 
-"minSafeInteger" < true > [ minSafeInteger isSafeInteger ] ??
+.example "minSafeInteger" < true > minSafeInteger isSafeInteger ;
 
 '' Largest finite positive Num value (Number.MAX_VALUE).
-.maxValue ( -- Num ) [ num_max_value ] ::
+..def maxValue ( -- Num ) num_max_value ;
 
-.num_max_value ( -- Num ) **
+.foreign num_max_value ( -- Num ) ;
 
-"maxValue finite" < true > [ maxValue isFinite ] ??
+.example "maxValue finite" < true > maxValue isFinite ;
 
 '' Smallest positive non-zero Num value (Number.MIN_VALUE).
-.minValue ( -- Num ) [ num_min_value ] ::
+..def minValue ( -- Num ) num_min_value ;
 
-.num_min_value ( -- Num ) **
+.foreign num_min_value ( -- Num ) ;
 
-"minValue positive" < true > [ minValue 0 notEqual ] ??
+.example "minValue positive" < true > minValue 0 notEqual ;
 
 '' Difference between 1 and the smallest Num greater than 1 (Number.EPSILON).
-.epsilon ( -- Num ) [ num_epsilon ] ::
+..def epsilon ( -- Num ) num_epsilon ;
 
-.num_epsilon ( -- Num ) **
+.foreign num_epsilon ( -- Num ) ;
 
-"epsilon finite" < true > [ epsilon isFinite ] ??
+.example "epsilon finite" < true > epsilon isFinite ;
 
 '' The ratio of a circle's circumference to its diameter (Math.PI).
-.pi ( -- Num ) [ num_pi ] ::
+..def pi ( -- Num ) num_pi ;
 
-.num_pi ( -- Num ) **
+.foreign num_pi ( -- Num ) ;
 
-"pi approx" < "3.1416" > [ pi 4 toFixed ] ??
+.example "pi approx" < "3.1416" > pi 4 toFixed ;
 
 '' Euler's number, the base of natural logarithms (Math.E).
-.e ( -- Num ) [ num_e ] ::
+..def e ( -- Num ) num_e ;
 
-.num_e ( -- Num ) **
+.foreign num_e ( -- Num ) ;
 
-"e approx" < "2.7183" > [ e 4 toFixed ] ??
+.example "e approx" < "2.7183" > e 4 toFixed ;
 
 '' Natural logarithm of 2 (Math.LN2).
-.ln2 ( -- Num ) [ num_ln2 ] ::
+..def ln2 ( -- Num ) num_ln2 ;
 
-.num_ln2 ( -- Num ) **
+.foreign num_ln2 ( -- Num ) ;
 
-"ln2 approx" < "0.6931" > [ ln2 4 toFixed ] ??
+.example "ln2 approx" < "0.6931" > ln2 4 toFixed ;
 
 '' Natural logarithm of 10 (Math.LN10).
-.ln10 ( -- Num ) [ num_ln10 ] ::
+..def ln10 ( -- Num ) num_ln10 ;
 
-.num_ln10 ( -- Num ) **
+.foreign num_ln10 ( -- Num ) ;
 
-"ln10 approx" < "2.3026" > [ ln10 4 toFixed ] ??
+.example "ln10 approx" < "2.3026" > ln10 4 toFixed ;
 
 '' Square root of 2 (Math.SQRT2).
-.sqrt2 ( -- Num ) [ num_sqrt2 ] ::
+..def sqrt2 ( -- Num ) num_sqrt2 ;
 
-.num_sqrt2 ( -- Num ) **
+.foreign num_sqrt2 ( -- Num ) ;
 
-"sqrt2 approx" < "1.4142" > [ sqrt2 4 toFixed ] ??
+.example "sqrt2 approx" < "1.4142" > sqrt2 4 toFixed ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Rounding and integer arithmetic
-
 '' Largest integer less than or equal to the number.
-.floor ( Num -- Num ) [ fFloor ] ::
+..def floor ( Num -- Num ) fFloor ;
 
-"floor positive" < 3 > [ 3.7 floor ] ??
-"floor negative" < -4 > [ -3.2 floor ] ??
+.example "floor positive" < 3 > 3.7 floor ;
+
+.example "floor negative" < -4 > -3.2 floor ;
 
 '' Smallest integer greater than or equal to the number.
-.ceil ( Num -- Num ) [ fCeil ] ::
+..def ceil ( Num -- Num ) fCeil ;
 
-"ceil positive" < 4 > [ 3.2 ceil ] ??
-"ceil negative" < -3 > [ -3.7 ceil ] ??
+.example "ceil positive" < 4 > 3.2 ceil ;
+
+.example "ceil negative" < -3 > -3.7 ceil ;
 
 '' Nearest integer value (ties toward +Infinity, matching Math.round).
-.round ( Num -- Num ) [ fRound ] ::
+..def round ( Num -- Num ) fRound ;
 
-"round up" < 4 > [ 3.5 round ] ??
-"round down" < 3 > [ 3.4 round ] ??
+.example "round up" < 4 > 3.5 round ;
+
+.example "round down" < 3 > 3.4 round ;
 
 '' Integer part obtained by discarding the fractional digits (toward zero).
-.trunc ( Num -- Num ) [ fTrunc ] ::
+..def trunc ( Num -- Num ) fTrunc ;
 
-"trunc positive" < 3 > [ 3.9 trunc ] ??
-"trunc negative" < -3 > [ -3.9 trunc ] ??
+.example "trunc positive" < 3 > 3.9 trunc ;
+
+.example "trunc negative" < -3 > -3.9 trunc ;
 
 '' Non-negative greatest common divisor of two integer Nums (returns NaN if either is non-integer).
-.gcd ( Num Num -- Num ) [
-  .loop ( Num Num -- Num ) [
-    dup 0 equal [ drop ] [ tuck rem loop ] if
-  ] ::
+..def gcd ( Num Num -- Num )
+  .def loop ( Num Num -- Num ) dup 0 equal [ drop ] [ tuck rem loop ] if ;
   dup2 [ isInteger ] bia and
   [ [ abs ] bia loop ]
   [ drop2 nan ]
   if
-] ::
+;
 
-"gcd basic" < 6 > [ 54 24 gcd ] ??
-"gcd negative" < 6 > [ -54 24 gcd ] ??
-"gcd with zero" < 7 > [ 0 7 gcd ] ?
-"gcd non-integer" < true > [ 1.5 3 gcd isNaN ] ?
+.example "gcd basic" < 6 > 54 24 gcd ;
+
+.example "gcd negative" < 6 > -54 24 gcd ;
+
+.test "gcd with zero" < 7 > 0 7 gcd ;
+
+.test "gcd non-integer" < true > 1.5 3 gcd isNaN ;
 
 '' Non-negative least common multiple of two integer Nums (0 if either is 0; NaN if non-integer).
-.lcm ( Num Num -- Num ) [
+..def lcm ( Num Num -- Num )
   dup2 [ isInteger ] bia and
   [ dup2 [ 0 equal ] bia or
     [ drop2 0 ]
@@ -292,263 +326,283 @@
     if ]
   [ drop2 nan ]
   if
-] ::
+;
 
-"lcm basic" < 12 > [ 4 6 lcm ] ??
-"lcm with zero" < 0 > [ 0 5 lcm ] ??
-"lcm negative" < 12 > [ -4 6 lcm ] ?
-"lcm non-integer" < true > [ 1.5 3 lcm isNaN ] ?
+.example "lcm basic" < 12 > 4 6 lcm ;
+
+.example "lcm with zero" < 0 > 0 5 lcm ;
+
+.test "lcm negative" < 12 > -4 6 lcm ;
+
+.test "lcm non-integer" < true > 1.5 3 lcm isNaN ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Powers, roots, and logarithms
-
 '' Raises the lower Num to the upper Num power.
-.pow ( Num Num -- Num ) [ num_pow ] ::
+..def pow ( Num Num -- Num ) num_pow ;
 
-.num_pow ( Num Num -- Num ) **
+.foreign num_pow ( Num Num -- Num ) ;
 
-"pow integer" < 1024 > [ 2 10 pow ] ??
-"pow fractional" < 3 > [ 9 0.5 pow ] ??
-"pow zero exponent" < 1 > [ 5 0 pow ] ?
+.example "pow integer" < 1024 > 2 10 pow ;
+
+.example "pow fractional" < 3 > 9 0.5 pow ;
+
+.test "pow zero exponent" < 1 > 5 0 pow ;
 
 '' Square root of a number (returns NaN for negative inputs).
-.sqrt ( Num -- Num ) [ num_sqrt ] ::
+..def sqrt ( Num -- Num ) num_sqrt ;
 
-.num_sqrt ( Num -- Num ) **
+.foreign num_sqrt ( Num -- Num ) ;
 
-"sqrt exact" < 3 > [ 9 sqrt ] ??
-"sqrt zero" < 0 > [ 0 sqrt ] ?
-"sqrt negative" < true > [ -1 sqrt isNaN ] ?
+.example "sqrt exact" < 3 > 9 sqrt ;
+
+.test "sqrt zero" < 0 > 0 sqrt ;
+
+.test "sqrt negative" < true > -1 sqrt isNaN ;
 
 '' Cube root of a number (Math.cbrt).
-.cbrt ( Num -- Num ) [ num_cbrt ] ::
+..def cbrt ( Num -- Num ) num_cbrt ;
 
-.num_cbrt ( Num -- Num ) **
+.foreign num_cbrt ( Num -- Num ) ;
 
-"cbrt positive" < 3 > [ 27 cbrt ] ??
-"cbrt negative" < -2 > [ -8 cbrt ] ??
+.example "cbrt positive" < 3 > 27 cbrt ;
+
+.example "cbrt negative" < -2 > -8 cbrt ;
 
 '' Euclidean hypotenuse sqrt(a^2 + b^2) without intermediate overflow (Math.hypot).
-.hypot ( Num Num -- Num ) [ num_hypot ] ::
+..def hypot ( Num Num -- Num ) num_hypot ;
 
-.num_hypot ( Num Num -- Num ) **
+.foreign num_hypot ( Num Num -- Num ) ;
 
-"hypot 3 4" < 5 > [ 3 4 hypot ] ??
+.example "hypot 3 4" < 5 > 3 4 hypot ;
 
 '' Exponential function e^x.
-.exp ( Num -- Num ) [ num_exp ] ::
+..def exp ( Num -- Num ) num_exp ;
 
-.num_exp ( Num -- Num ) **
+.foreign num_exp ( Num -- Num ) ;
 
-"exp zero" < 1 > [ 0 exp ] ??
-"exp one" < true > [ 1 exp e equal ] ??
+.example "exp zero" < 1 > 0 exp ;
+
+.example "exp one" < true > 1 exp e equal ;
 
 '' Returns e^x - 1 with high precision for small x (Math.expm1).
-.expm1 ( Num -- Num ) [ num_expm1 ] ::
+..def expm1 ( Num -- Num ) num_expm1 ;
 
-.num_expm1 ( Num -- Num ) **
+.foreign num_expm1 ( Num -- Num ) ;
 
-"expm1 zero" < 0 > [ 0 expm1 ] ??
+.example "expm1 zero" < 0 > 0 expm1 ;
 
 '' Natural logarithm (base e) of a number.
-.log ( Num -- Num ) [ num_log ] ::
+..def log ( Num -- Num ) num_log ;
 
-.num_log ( Num -- Num ) **
+.foreign num_log ( Num -- Num ) ;
 
-"log one" < 0 > [ 1 log ] ??
-"log e" < 1 > [ e log ] ??
-"log negative" < true > [ -1 log isNaN ] ?
+.example "log one" < 0 > 1 log ;
+
+.example "log e" < 1 > e log ;
+
+.test "log negative" < true > -1 log isNaN ;
 
 '' Base-2 logarithm of a number (Math.log2).
-.log2 ( Num -- Num ) [ num_log2 ] ::
+..def log2 ( Num -- Num ) num_log2 ;
 
-.num_log2 ( Num -- Num ) **
+.foreign num_log2 ( Num -- Num ) ;
 
-"log2 exact" < 3 > [ 8 log2 ] ??
+.example "log2 exact" < 3 > 8 log2 ;
 
 '' Base-10 logarithm of a number (Math.log10).
-.log10 ( Num -- Num ) [ num_log10 ] ::
+..def log10 ( Num -- Num ) num_log10 ;
 
-.num_log10 ( Num -- Num ) **
+.foreign num_log10 ( Num -- Num ) ;
 
-"log10 exact" < 3 > [ 1000 log10 ] ??
+.example "log10 exact" < 3 > 1000 log10 ;
 
 '' Natural logarithm of 1 + x with high precision for small x (Math.log1p).
-.log1p ( Num -- Num ) [ num_log1p ] ::
+..def log1p ( Num -- Num ) num_log1p ;
 
-.num_log1p ( Num -- Num ) **
+.foreign num_log1p ( Num -- Num ) ;
 
-"log1p zero" < 0 > [ 0 log1p ] ??
+.example "log1p zero" < 0 > 0 log1p ;
 
 ' --------------------------------------------------------------------------------------------------
 ' Trigonometry and hyperbolic functions
-
 '' Sine of an angle in radians.
-.sin ( Num -- Num ) [ num_sin ] ::
+..def sin ( Num -- Num ) num_sin ;
 
-.num_sin ( Num -- Num ) **
+.foreign num_sin ( Num -- Num ) ;
 
-"sin zero" < 0 > [ 0 sin ] ??
-"sin half pi" < 1 > [ pi 2 fdiv sin ] ??
+.example "sin zero" < 0 > 0 sin ;
+
+.example "sin half pi" < 1 > pi 2 fdiv sin ;
 
 '' Cosine of an angle in radians.
-.cos ( Num -- Num ) [ num_cos ] ::
+..def cos ( Num -- Num ) num_cos ;
 
-.num_cos ( Num -- Num ) **
+.foreign num_cos ( Num -- Num ) ;
 
-"cos zero" < 1 > [ 0 cos ] ??
-"cos pi" < -1 > [ pi cos ] ??
+.example "cos zero" < 1 > 0 cos ;
+
+.example "cos pi" < -1 > pi cos ;
 
 '' Tangent of an angle in radians.
-.tan ( Num -- Num ) [ num_tan ] ::
+..def tan ( Num -- Num ) num_tan ;
 
-.num_tan ( Num -- Num ) **
+.foreign num_tan ( Num -- Num ) ;
 
-"tan zero" < 0 > [ 0 tan ] ??
-"tan quarter pi" < "1.0000" > [ pi 4 fdiv tan 4 toFixed ] ??
+.example "tan zero" < 0 > 0 tan ;
+
+.example "tan quarter pi" < "1.0000" > pi 4 fdiv tan 4 toFixed ;
 
 '' Arcsine in radians in [-pi/2, pi/2] (returns NaN outside [-1, 1]).
-.asin ( Num -- Num ) [ num_asin ] ::
+..def asin ( Num -- Num ) num_asin ;
 
-.num_asin ( Num -- Num ) **
+.foreign num_asin ( Num -- Num ) ;
 
-"asin zero" < 0 > [ 0 asin ] ??
-"asin one" < true > [ 1 asin pi 2 fdiv equal ] ??
+.example "asin zero" < 0 > 0 asin ;
+
+.example "asin one" < true > 1 asin pi 2 fdiv equal ;
 
 '' Arccosine in radians in [0, pi] (returns NaN outside [-1, 1]).
-.acos ( Num -- Num ) [ num_acos ] ::
+..def acos ( Num -- Num ) num_acos ;
 
-.num_acos ( Num -- Num ) **
+.foreign num_acos ( Num -- Num ) ;
 
-"acos one" < 0 > [ 1 acos ] ??
-"acos neg one" < true > [ -1 acos pi equal ] ??
+.example "acos one" < 0 > 1 acos ;
+
+.example "acos neg one" < true > -1 acos pi equal ;
 
 '' Arctangent in radians in (-pi/2, pi/2).
-.atan ( Num -- Num ) [ num_atan ] ::
+..def atan ( Num -- Num ) num_atan ;
 
-.num_atan ( Num -- Num ) **
+.foreign num_atan ( Num -- Num ) ;
 
-"atan zero" < 0 > [ 0 atan ] ??
-"atan one" < "0.7854" > [ 1 atan 4 toFixed ] ??
+.example "atan zero" < 0 > 0 atan ;
+
+.example "atan one" < "0.7854" > 1 atan 4 toFixed ;
 
 '' Two-argument arctangent in radians in [-pi, pi].
 '' Argument order: y (lower) then x (upper), matching Math.atan2(y, x).
-.atan2 ( Num Num -- Num ) [ num_atan2 ] ::
+..def atan2 ( Num Num -- Num ) num_atan2 ;
 
-.num_atan2 ( Num Num -- Num ) **
+.foreign num_atan2 ( Num Num -- Num ) ;
 
-"atan2 positive x axis" < 0 > [ 0 1 atan2 ] ??
-"atan2 positive y axis" < true > [ 1 0 atan2 pi 2 fdiv equal ] ?
-"atan2 negative x axis" < true > [ 0 -1 atan2 pi equal ] ?
-"atan2 diagonal" < "0.7854" > [ 1 1 atan2 4 toFixed ] ??
+.example "atan2 positive x axis" < 0 > 0 1 atan2 ;
+
+.test "atan2 positive y axis" < true > 1 0 atan2 pi 2 fdiv equal ;
+
+.test "atan2 negative x axis" < true > 0 -1 atan2 pi equal ;
+
+.example "atan2 diagonal" < "0.7854" > 1 1 atan2 4 toFixed ;
 
 '' Hyperbolic sine (Math.sinh).
-.sinh ( Num -- Num ) [ num_sinh ] ::
+..def sinh ( Num -- Num ) num_sinh ;
 
-.num_sinh ( Num -- Num ) **
+.foreign num_sinh ( Num -- Num ) ;
 
-"sinh zero" < 0 > [ 0 sinh ] ??
+.example "sinh zero" < 0 > 0 sinh ;
 
 '' Hyperbolic cosine (Math.cosh).
-.cosh ( Num -- Num ) [ num_cosh ] ::
+..def cosh ( Num -- Num ) num_cosh ;
 
-.num_cosh ( Num -- Num ) **
+.foreign num_cosh ( Num -- Num ) ;
 
-"cosh zero" < 1 > [ 0 cosh ] ??
+.example "cosh zero" < 1 > 0 cosh ;
 
 '' Hyperbolic tangent (Math.tanh).
-.tanh ( Num -- Num ) [ num_tanh ] ::
+..def tanh ( Num -- Num ) num_tanh ;
 
-.num_tanh ( Num -- Num ) **
+.foreign num_tanh ( Num -- Num ) ;
 
-"tanh zero" < 0 > [ 0 tanh ] ??
+.example "tanh zero" < 0 > 0 tanh ;
 
 '' Inverse hyperbolic sine (Math.asinh).
-.asinh ( Num -- Num ) [ num_asinh ] ::
+..def asinh ( Num -- Num ) num_asinh ;
 
-.num_asinh ( Num -- Num ) **
+.foreign num_asinh ( Num -- Num ) ;
 
-"asinh zero" < 0 > [ 0 asinh ] ??
+.example "asinh zero" < 0 > 0 asinh ;
 
 '' Inverse hyperbolic cosine (Math.acosh).
-.acosh ( Num -- Num ) [ num_acosh ] ::
+..def acosh ( Num -- Num ) num_acosh ;
 
-.num_acosh ( Num -- Num ) **
+.foreign num_acosh ( Num -- Num ) ;
 
-"acosh one" < 0 > [ 1 acosh ] ??
+.example "acosh one" < 0 > 1 acosh ;
 
 '' Inverse hyperbolic tangent (Math.atanh).
-.atanh ( Num -- Num ) [ num_atanh ] ::
+..def atanh ( Num -- Num ) num_atanh ;
 
-.num_atanh ( Num -- Num ) **
+.foreign num_atanh ( Num -- Num ) ;
 
-"atanh zero" < 0 > [ 0 atanh ] ??
+.example "atanh zero" < 0 > 0 atanh ;
 
 ' --------------------------------------------------------------------------------------------------
 ' 32-bit bitwise and integer math
-
 '' 32-bit bitwise AND (a & b).
-.bitAnd ( Num Num -- Num ) [ num_bit_and ] ::
+..def bitAnd ( Num Num -- Num ) num_bit_and ;
 
-.num_bit_and ( Num Num -- Num ) **
+.foreign num_bit_and ( Num Num -- Num ) ;
 
-"bitAnd" < 4 > [ 6 5 bitAnd ] ??
+.example "bitAnd" < 4 > 6 5 bitAnd ;
 
 '' 32-bit bitwise OR (a | b).
-.bitOr ( Num Num -- Num ) [ num_bit_or ] ::
+..def bitOr ( Num Num -- Num ) num_bit_or ;
 
-.num_bit_or ( Num Num -- Num ) **
+.foreign num_bit_or ( Num Num -- Num ) ;
 
-"bitOr" < 7 > [ 6 5 bitOr ] ??
+.example "bitOr" < 7 > 6 5 bitOr ;
 
 '' 32-bit bitwise XOR (a ^ b).
-.bitXor ( Num Num -- Num ) [ num_bit_xor ] ::
+..def bitXor ( Num Num -- Num ) num_bit_xor ;
 
-.num_bit_xor ( Num Num -- Num ) **
+.foreign num_bit_xor ( Num Num -- Num ) ;
 
-"bitXor" < 3 > [ 6 5 bitXor ] ??
+.example "bitXor" < 3 > 6 5 bitXor ;
 
 '' 32-bit bitwise NOT (~a).
-.bitNot ( Num -- Num ) [ num_bit_not ] ::
+..def bitNot ( Num -- Num ) num_bit_not ;
 
-.num_bit_not ( Num -- Num ) **
+.foreign num_bit_not ( Num -- Num ) ;
 
-"bitNot" < -6 > [ 5 bitNot ] ??
+.example "bitNot" < -6 > 5 bitNot ;
 
 '' 32-bit bitwise left shift (a << b).
-.shl ( Num Num -- Num ) [ num_shl ] ::
+..def shl ( Num Num -- Num ) num_shl ;
 
-.num_shl ( Num Num -- Num ) **
+.foreign num_shl ( Num Num -- Num ) ;
 
-"shl" < 16 > [ 1 4 shl ] ??
+.example "shl" < 16 > 1 4 shl ;
 
 '' 32-bit arithmetic right shift, preserving sign (a >> b).
-.shr ( Num Num -- Num ) [ num_shr ] ::
+..def shr ( Num Num -- Num ) num_shr ;
 
-.num_shr ( Num Num -- Num ) **
+.foreign num_shr ( Num Num -- Num ) ;
 
-"shr positive" < 4 > [ 16 2 shr ] ??
-"shr negative" < -4 > [ -16 2 shr ] ??
+.example "shr positive" < 4 > 16 2 shr ;
+
+.example "shr negative" < -4 > -16 2 shr ;
 
 '' 32-bit zero-fill (unsigned) right shift (a >>> b).
-.zshr ( Num Num -- Num ) [ num_zshr ] ::
+..def zshr ( Num Num -- Num ) num_zshr ;
 
-.num_zshr ( Num Num -- Num ) **
+.foreign num_zshr ( Num Num -- Num ) ;
 
-"zshr positive" < 4 > [ 16 2 zshr ] ??
-"zshr negative" < 2147483647 > [ -1 1 zshr ] ??
+.example "zshr positive" < 4 > 16 2 zshr ;
+
+.example "zshr negative" < 2147483647 > -1 1 zshr ;
 
 '' Number of leading zero bits in the 32-bit binary representation (Math.clz32).
-.clz32 ( Num -- Num ) [ num_clz32 ] ::
+..def clz32 ( Num -- Num ) num_clz32 ;
 
-.num_clz32 ( Num -- Num ) **
+.foreign num_clz32 ( Num -- Num ) ;
 
-"clz32 one" < 31 > [ 1 clz32 ] ??
-"clz32 zero" < 32 > [ 0 clz32 ] ??
+.example "clz32 one" < 31 > 1 clz32 ;
+
+.example "clz32 zero" < 32 > 0 clz32 ;
 
 '' C-like 32-bit signed integer multiplication (Math.imul).
-.imul ( Num Num -- Num ) [ num_imul ] ::
+..def imul ( Num Num -- Num ) num_imul ;
 
-.num_imul ( Num Num -- Num ) **
+.foreign num_imul ( Num Num -- Num ) ;
 
-"imul" < -20 > [ -4 5 imul ] ??
+.example "imul" < -20 > -4 5 imul ;
